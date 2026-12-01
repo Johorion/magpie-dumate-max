@@ -1,0 +1,11 @@
+{
+  "package": "magpie-eggs",
+  "name": "百度搭子 DuMate",
+  "providers": [
+    "dumate"
+  ],
+  "summary": {
+    "en": "Baidu DuMate in magpie: cookie import from the desktop client, gateway chat with per-model reasoning mapping, a live catalog, points quota and check-in.",
+    "zh": "桌面客户端 cookie 直接导入，聊天走官方网关并按模型映射推理档位；模型目录实时，积分额度与签到都在插件里。"
+  }
+}
