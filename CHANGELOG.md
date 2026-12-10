@@ -3,6 +3,27 @@
 > 每个版本一节，**一条一行**，说用户能感知的变化。
 > 格式与规矩见 [UPDATING.md](./UPDATING.md)。
 
+## 0.1.40
+
+### 上游把 `gpt-*` 整批改名成 `BG-*`，插件把整批 7 个模型都漏掉了
+
+现场（2026-12-10 抓 live 原始响应，58 个 id）：
+
+```
+BG-5.6-S, BG-5.6-T, BG-6-A, BG-6-S, BG-6.1-S, BG-6.2-A, BG-6.2-S
+```
+
+这就是原来的 `gpt-5.6-sol / gpt-5.6-terra / gpt-6-astra / gpt-6-sol / gpt-6.1-sol / gpt-6.2-astra / gpt-6.2-sol`。
+百度把前缀换成 `BG-`（S=Sol / T=Terra / A=Astra）。而白名单里写的是 `gpt-*`，
+`knownChatIds` 比不中 → 7 个模型被「未知模型不猜」全部丢弃，且**不报错**。
+
+**修法**：加 `canonicalId()`，把 `BG-<版本>-<S|T|A>` 翻回 `gpt-<版本>-<sol|terra|astra>`，
+再交给 `normId()` 做大小写/分隔符归一化。**只用于已知集与白名单比较**，对外的模型 id 与显示名保持上游原样。
+
+效果：dumate 可见模型 24 → 31（多回 7 个 BG/gpt 系列）。
+
+**测试 956 → 958**：`knownChatIds` 增 BG-6.1-S / BG-6.2-A / BG-6-S / BG-5.6-T 断言。
+
 ## 0.1.39
 
 ### gpt 系模型在列表里消失：上游把 id 的连字符换成了点号

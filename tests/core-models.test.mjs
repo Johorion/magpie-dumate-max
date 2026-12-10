@@ -201,6 +201,11 @@ test("knownChatIds：快照 ∪ 元数据 ∪ model-text；内部 id 不进；id
   assert.equal(ids.has(normId("gpt-6.1-sol")), true)
   assert.equal(ids.has(normId("gpt-6.2-astra")), true)
   assert.equal(ids.has(normId("GPT_6_1_SOL")), true)
+  // 2026-12-10 同一批：上游又把 gpt-* 改名成 BG-*（BG-6.1-S / BG-6.2-A），canonicalId 负责翻回来
+  assert.equal(ids.has(normId("BG-6.1-S")), true)
+  assert.equal(ids.has(normId("BG-6.2-A")), true)
+  assert.equal(ids.has(normId("BG-6-S")), true)
+  assert.equal(ids.has(normId("BG-5.6-T")), true)
 })
 
 test("白名单：minimax-m4 / glm-54 / qwen4-max 在 live 出现即列入（无本地 opencode.json 也保留）", async () => {  const f = mockFetch([liveRes([
