@@ -7,7 +7,7 @@ import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-import { loadModels, snapshotModels, liveEntryOf, knownChatIds, outputLimitsOf, EXCLUDED_INTERNAL_IDS } from "../src/models.mjs"
+import { loadModels, snapshotModels, liveEntryOf, knownChatIds, outputLimitsOf, EXCLUDED_INTERNAL_IDS, normId } from "../src/models.mjs"
 import { GATEWAY_BASE, GATEWAY_UA } from "../src/context.mjs"
 
 const DEVICE = `1|windows.${"34".repeat(32)}`
@@ -186,22 +186,24 @@ test("liveEntryOf：内部 id / 缺字段返回 null", () => {
   assert.equal(liveEntryOf(null, {}, {}), null)
 })
 
-test("knownChatIds：快照 ∪ 元数据 ∪ model-text；内部 id 不进", () => {
+test("knownChatIds：快照 ∪ 元数据 ∪ model-text；内部 id 不进；id 归一化比较", () => {
   const ids = knownChatIds({ x: { id: "model-routing" }, y: { id: "glm-54" } })
-  assert.equal(ids.has("model-text"), true)
-  assert.equal(ids.has("glm-54"), true)
-  assert.equal(ids.has("model-routing"), false)
-  assert.equal(ids.has("deepseek-v41-flash"), true)
+  assert.equal(ids.has(normId("model-text")), true)
+  assert.equal(ids.has(normId("glm-54")), true)
+  assert.equal(ids.has(normId("model-routing")), false)
+  assert.equal(ids.has(normId("deepseek-v41-flash")), true)
   // 快照未收录的新聊天模型：显式白名单
-  assert.equal(ids.has("gpt-6-1-sol"), true)
-  assert.equal(ids.has("gpt-6-2-astra"), true)
-  assert.equal(ids.has("minimax-m4"), true)
-  assert.equal(ids.has("glm-54"), true)
-  assert.equal(ids.has("qwen4-max"), true)
+  assert.equal(ids.has(normId("gpt-6-1-sol")), true)
+  assert.equal(ids.has(normId("gpt-6-2-astra")), true)
+  assert.equal(ids.has(normId("minimax-m4")), true)
+  assert.equal(ids.has(normId("qwen4-max")), true)
+  // 2026-12-10：上游把连字符换成点号，归一化后必须仍命中（否则整批 gpt 模型被「未知模型不猜」丢掉）
+  assert.equal(ids.has(normId("gpt-6.1-sol")), true)
+  assert.equal(ids.has(normId("gpt-6.2-astra")), true)
+  assert.equal(ids.has(normId("GPT_6_1_SOL")), true)
 })
 
-test("白名单：minimax-m4 / glm-54 / qwen4-max 在 live 出现即列入（无本地 opencode.json 也保留）", async () => {
-  const f = mockFetch([liveRes([
+test("白名单：minimax-m4 / glm-54 / qwen4-max 在 live 出现即列入（无本地 opencode.json 也保留）", async () => {  const f = mockFetch([liveRes([
     row("minimax-m4", { input: 1_000_000, output: 256_000, modalities: ["text", "image", "video"], thinking: "never" }),
     row("glm-54", { input: 1_000_000, output: 128_000, modalities: ["text", "image", "video"], thinking: "always" }),
     row("qwen4-max", { input: 983_000, output: 128_000, modalities: ["text", "image", "video"], thinking: "switchable" }),

@@ -9,7 +9,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 
 import { desktopUserDataDir } from "../src/desktop-import.mjs"
-import { knownChatIds, loadModels } from "../src/models.mjs"
+import { knownChatIds, loadModels, normId } from "../src/models.mjs"
 
 const WIN = "C:" + "\\Users\\u"
 const WIN_APP = WIN + "\\AppData\\Roaming"
@@ -86,7 +86,7 @@ test("真实 live 目录形状（56 行）下新模型不被 knownChatIds 挡掉
   const all = await loadModels({ bearer: "t", accountId: "a", fetchImpl, userDataDir: "/nonexistent", showAll: true })
   const known = knownChatIds({})
   for (const id of realLiveIds) {
-    assert.equal(known.has(id), true, `${id} 应进已知聊天集`)
+    assert.equal(known.has(normId(id)), true, `${id} 应进已知聊天集`)
     assert.ok(all[id], `${id} 应被列出（live 有、快照没有的新模型不许被白名单挡掉）`)
   }
   // 内部 id 仍不许借道进来

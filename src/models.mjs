@@ -65,8 +65,19 @@ const VARIANTS_BY_ID = {
   "gpt-6-2-astra": GPT6_VARIANTS,
 }
 
+/**
+ * 模型 id 归一化：上游不同时期对同一个模型用过 `gpt-6-1-sol` / `gpt-6.1-sol` / `gpt_6_1_sol`，
+ * 白名单与快照写的是其中一种，live 返回另一种时会被「未知模型不猜」整条丢掉。
+ * 比较一律归一化（小写 + 去 . _ - 空格），展示仍用上游原 id。
+ */
+export function normId(id) {
+  return String(id ?? "").toLowerCase().replace(/[._\-\s]/g, "")
+}
+
+const EXCLUDED_INTERNAL_NORM = new Set([...EXCLUDED_INTERNAL_IDS].map(normId))
+
 function isInternal(id) {
-  if (EXCLUDED_INTERNAL_IDS.has(id)) return true
+  if (EXCLUDED_INTERNAL_NORM.has(normId(id))) return true
   if (id.startsWith("model-") && id !== "model-text") return true
   return INTERNAL_PATTERN.test(id)
 }
@@ -183,11 +194,11 @@ const EXTRA_CHAT_IDS = [
 
 /** 已知聊天集：快照 22 ∪ opencode 元数据真实 id ∪ 显式白名单。 */
 export function knownChatIds(metaById) {
-  const ids = new Set(Object.keys(SNAPSHOT))
-  ids.add("model-text")
-  for (const id of EXTRA_CHAT_IDS) ids.add(id)
+  const ids = new Set(Object.keys(SNAPSHOT).map(normId))
+  ids.add(normId("model-text"))
+  for (const id of EXTRA_CHAT_IDS) ids.add(normId(id))
   for (const m of Object.values(metaById ?? {})) {
-    if (m?.id && !isInternal(m.id)) ids.add(m.id)
+    if (m?.id && !isInternal(m.id)) ids.add(normId(m.id))
   }
   return ids
 }
@@ -198,8 +209,9 @@ export function knownChatIds(metaById) {
  *   ④ 旧代 gpt-5-6-sol / gpt-5-6-terra（基本不会选）。
  */
 const DEFAULT_HIDDEN_IDS = new Set(["gpt-5-6-sol", "gpt-5-6-terra", "model-text"])
+const DEFAULT_HIDDEN_NORM = new Set([...DEFAULT_HIDDEN_IDS].map(normId))
 export function isDefaultVisible(id, context) {
-  if (DEFAULT_HIDDEN_IDS.has(id)) return false
+  if (DEFAULT_HIDDEN_NORM.has(normId(id))) return false
   if (/^dm-auto-model\//.test(id)) return false
   if (/^ernie-/.test(id)) return false
   if (positive(context) && context <= 200_000) return false
@@ -273,7 +285,7 @@ export async function loadModels({ bearer, deviceId, accountId, fetchImpl = fetc
   const out = {}
   for (const row of live) {
     const id = String(row?.id ?? "")
-    if (!known.has(id)) continue // 未知模型不猜（live 有、已知集没有 → 不列）
+    if (!known.has(normId(id))) continue // 未知模型不猜（live 有、已知集没有 → 不列）
     const entry = liveEntryOf(row, metaByRealId, SNAPSHOT)
     if (entry && (showAll || isDefaultVisible(entry.id, entry.limit?.context))) out[entry.id] = entry
   }

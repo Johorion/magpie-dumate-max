@@ -1,6 +1,6 @@
 {
   "name": "magpie-eggs",
-  "version": "0.1.38",
+  "version": "0.1.39",
   "description": "百度搭子（DuMate）在 magpie 里的接入层：从桌面客户端取出 cookie 就能用，聊天走 dumate-svc.baidu.com 网关，推理档位按模型逐条映射，模型目录实时拉取，积分额度与每日签到一并接管。",
   "type": "module",
   "main": "./index.mjs",
