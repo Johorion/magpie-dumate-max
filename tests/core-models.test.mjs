@@ -1,4 +1,4 @@
-// tests/core-models.test.mjs —— live /models 映射 / 过滤 / 三态降级 / 元数据同 id 合并
+﻿// tests/core-models.test.mjs —— live /models 映射 / 过滤 / 三态降级 / 元数据同 id 合并
 // 全部离线 mock fetch + 临时 opencode.json；假凭证。
 
 import test from "node:test"
@@ -7,7 +7,7 @@ import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-import { loadModels, snapshotModels, liveEntryOf, knownChatIds, outputLimitsOf, EXCLUDED_INTERNAL_IDS, normId } from "../src/models.mjs"
+import { loadModels, snapshotModels, liveEntryOf, knownChatIds, outputLimitsOf, EXCLUDED_INTERNAL_IDS, normId, displayNameOf } from "../src/models.mjs"
 import { GATEWAY_BASE, GATEWAY_UA } from "../src/context.mjs"
 
 const DEVICE = `1|windows.${"34".repeat(32)}`
@@ -208,6 +208,27 @@ test("knownChatIds：快照 ∪ 元数据 ∪ model-text；内部 id 不进；id
   assert.equal(ids.has(normId("BG-5.6-T")), true)
 })
 
+test("BG-* 显示成 GPT 名，id 保持上游原值", () => {
+  const pairs = [
+    ["BG-5.6-S", "GPT-5.6 Sol"],
+    ["BG-5.6-T", "GPT-5.6 Terra"],
+    ["BG-6-A", "GPT-6 Astra"],
+    ["BG-6-S", "GPT-6 Sol"],
+    ["BG-6.1-S", "GPT-6.1 Sol"],
+    ["BG-6.2-A", "GPT-6.2 Astra"],
+    ["BG-6.2-S", "GPT-6.2 Sol"],
+  ]
+  for (const [id, want] of pairs) {
+    assert.equal(displayNameOf(id), want, id)
+    const row = { id, limit: { input: 1_000_000, output: 128_000 }, modalities: { input: ["text"], output: ["text"] } }
+    const entry = liveEntryOf(row, {}, {})
+    assert.equal(entry.id, id, "id 不能改，否则路由对不上上游")
+    assert.equal(entry.name, want, `${id} 的显示名`)
+  }
+  // 非 BG 的 id 不碰
+  assert.equal(displayNameOf("deepseek-v41-flash"), "")
+  assert.equal(displayNameOf("gpt-6-sol"), "")
+})
 test("白名单：minimax-m4 / glm-54 / qwen4-max 在 live 出现即列入（无本地 opencode.json 也保留）", async () => {  const f = mockFetch([liveRes([
     row("minimax-m4", { input: 1_000_000, output: 256_000, modalities: ["text", "image", "video"], thinking: "never" }),
     row("glm-54", { input: 1_000_000, output: 128_000, modalities: ["text", "image", "video"], thinking: "always" }),

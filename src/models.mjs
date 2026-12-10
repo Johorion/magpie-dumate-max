@@ -70,6 +70,14 @@ const VARIANTS_BY_ID = {
  * 白名单与快照写的是其中一种，live 返回另一种时会被「未知模型不猜」整条丢掉。
  * 比较一律归一化（小写 + 去 . _ - 空格），展示仍用上游原 id。
  */
+/** 上游把 gpt-* 改名成 BG-* 后，卡片上仍显示成大家认识的 GPT 名（只影响 name，id 保持上游原值）。 */
+const BG_TAIL_NAME = { S: "Sol", T: "Terra", A: "Astra" }
+export function displayNameOf(id) {
+  const m = String(id ?? "").trim().match(/^BG-(\d+(?:\.\d+)?)-([STA])$/i)
+  if (m) return `GPT-${m[1]} ${BG_TAIL_NAME[m[2].toUpperCase()]}`
+  return ""
+}
+
 /** 上游 2026-12-10 把 gpt-* 系列改名成 BG-*（live 实测：BG-6.1-S = gpt-6.1-sol、BG-6.2-A = gpt-6.2-astra）。
  *  canonicalId 把 BG 形式翻回 gpt 形式，只用于已知集/白名单比较；对外的模型 id 与显示名不动。 */
 const BG_TAIL = { S: "sol", T: "terra", A: "astra" }
@@ -168,7 +176,7 @@ export function liveEntryOf(row, metaById, snapshotById) {
     (typeof thinkingMode === "string" && thinkingMode !== "" && thinkingMode !== "never")
   const toolcall = meta?.tool_call ?? snap?.tool_call ?? true
   // 显示名只用厂商目录/快照/ID 本身；是否真实后端不是插件的职责（用户 2026-12-01 裁定），不加任何后缀。
-  const name = meta?.name ?? snap?.name ?? id
+  const name = meta?.name ?? snap?.name ?? (displayNameOf(id) || id)
 
   return entryOf(id, {
     name,
